@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Báo giá Solar PRO</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body{font-family:Arial;max-width:900px;margin:auto;padding:20px;background:#edf4fa}
+.box{background:#fff;padding:25px;border-radius:15px;box-shadow:0 3px 12px rgba(0,0,0,.08)}
+input,select{width:100%;padding:10px;margin-top:6px;border:1px solid #ccc;border-radius:8px}
+label{display:block;margin-top:14px;font-weight:bold}
+button{margin-top:15px;padding:12px 20px;border:none;background:#0a67c1;color:#fff;border-radius:8px}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>⚡ BÁO GIÁ ĐIỆN MẶT TRỜI HYBRID PRO</h2>
+
+<label>Tên khách</label>
+<input id="name">
+
+<label>Địa chỉ</label>
+<input id="address">
+
+<label>kWh/tháng</label>
+<input id="kwh" value="1800">
+
+<label>Chi phí/kWp</label>
+<input id="costkwp" value="10000000">
+
+<label>% dùng ban ngày</label>
+<input id="self" value="80">
+
+<label>Pin lưu trữ (kWh)</label>
+<select id="bat">
+<option>10</option>
+<option selected>20</option>
+<option>30</option>
+</select>
+
+<button onclick="calc()">Tính</button>
+<button onclick="exportPDF()">📄 Xuất PDF PRO</button>
+
+</div>
+
+<script>
+
+function vnd(x){
+return Number(x).toLocaleString("vi-VN")+" đ";
+}
+
+let result={};
+
+function calc(){
+
+let kwh=parseFloat(kwh.value);
+let costkwp=parseFloat(costkwp.value);
+let self=parseFloat(self.value)/100;
+let bat=parseFloat(bat.value);
+
+let kwp=kwh/130;
+let solar=kwp*costkwp;
+let battery=bat*7000000;
+
+let total=solar+battery;
+
+let bill=kwh*2700;
+let saving=bill*self;
+
+let payback=total/(saving*12);
+
+result={
+kwh,kwp,total,payback,bat
+};
+
+alert("Đã tính xong!");
+}
+
+/* ===== PDF PRO ===== */
+
+function exportPDF(){
+
+const { jsPDF } = window.jspdf;
+let doc = new jsPDF();
+
+/* ===== LOGO (ảnh base64 hoặc link) ===== */
+/* anh thay link logo công ty tại đây */
+doc.addImage(
+"https://via.placeholder.com/150x50?text=LOGO",
+"PNG",
+20,10,50,20
+);
+
+/* ===== TIÊU ĐỀ ===== */
+doc.setFontSize(16);
+doc.text("BÁO GIÁ HỆ ĐIỆN MẶT TRỜI", 80, 20);
+
+/* ===== KHÁCH ===== */
+doc.setFontSize(11);
+doc.text("Khách hàng: "+name.value, 20, 40);
+doc.text("Địa chỉ: "+address.value, 20, 48);
+
+/* ===== THÔNG SỐ ===== */
+doc.text("Điện tiêu thụ: "+result.kwh+" kWh", 20, 65);
+doc.text("Công suất: "+result.kwp.toFixed(2)+" kWp", 20, 73);
+doc.text("Tổng đầu tư: "+vnd(result.total), 20, 81);
+doc.text("Hoàn vốn: "+result.payback.toFixed(1)+" năm", 20, 89);
+
+/* ===== BẢNG VẬT TƯ ===== */
+doc.text("BẢNG VẬT TƯ:", 20, 105);
+
+let y=115;
+
+let items=[
+["Tấm pin Mono 550W", Math.round(result.kwp*1000/550)+" tấm"],
+["Inverter Hybrid 15kW","1 bộ"],
+["Pin lưu trữ LiFePO4", result.bat+" kWh"],
+["Cáp DC/AC","1 hệ"],
+["Tủ điện + CB + SPD","1 bộ"],
+["Khung giàn","1 hệ"],
+];
+
+items.forEach(i=>{
+doc.text("- "+i[0]+" : "+i[1], 25, y);
+y+=8;
+});
+
+/* ===== CHỮ KÝ ===== */
+doc.text("Đại diện kỹ thuật", 140, 200);
+
+/* ảnh chữ ký (anh thay link) */
+doc.addImage(
+"https://via.placeholder.com/100x40?text=Sign",
+"PNG",
+135,205,40,15
+);
+
+/* ===== LIÊN HỆ ===== */
+doc.text("Hotline: 0838933638", 20, 250);
+
+/* ===== SAVE ===== */
+doc.save("bao-gia-pro.pdf");
+
+}
+
+</script>
+
+</body>
+</html>
