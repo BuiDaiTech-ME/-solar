@@ -1,153 +1,137 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Báo giá Solar PRO</title>
+<title>Bùi Đại Solar PRO</title>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
 <style>
-body{font-family:Arial;max-width:900px;margin:auto;padding:20px;background:#edf4fa}
-.box{background:#fff;padding:25px;border-radius:15px;box-shadow:0 3px 12px rgba(0,0,0,.08)}
-input,select{width:100%;padding:10px;margin-top:6px;border:1px solid #ccc;border-radius:8px}
-label{display:block;margin-top:14px;font-weight:bold}
-button{margin-top:15px;padding:12px 20px;border:none;background:#0a67c1;color:#fff;border-radius:8px}
+body{font-family:Segoe UI;max-width:800px;margin:auto;padding:15px;background:#f4f7f9}
+.card{background:#fff;padding:20px;border-radius:15px;box-shadow:0 5px 20px rgba(0,0,0,.1)}
+h2{text-align:center;color:#0a67c1}
+input,select{width:100%;padding:10px;margin-top:5px;border-radius:8px;border:1px solid #ccc}
+.res{margin-top:20px;border:2px solid #18a957;border-radius:10px}
+.row{display:flex;justify-content:space-between;padding:10px;border-bottom:1px solid #eee}
+.row b{color:#d32f2f}
+.btn{display:block;text-align:center;margin-top:10px;padding:12px;border-radius:8px;color:#fff;text-decoration:none}
+.call{background:#18a957}
+.zalo{background:#0068ff}
+.pdf{background:#ff9800}
 </style>
 </head>
 
 <body>
 
-<div class="box">
+<div class="card" id="pdfArea">
 
-<h2>⚡ BÁO GIÁ ĐIỆN MẶT TRỜI HYBRID PRO</h2>
-
-<label>Tên khách</label>
-<input id="name">
-
-<label>Địa chỉ</label>
-<input id="address">
+<h2>⚡ BÁO GIÁ ĐIỆN MẶT TRỜI 2026</h2>
 
 <label>kWh/tháng</label>
-<input id="kwh" value="1800">
+<input id="kwh" value="1000" oninput="calc()">
 
-<label>Chi phí/kWp</label>
-<input id="costkwp" value="10000000">
+<label>Tự dùng (%)</label>
+<input id="self" value="85" oninput="calc()">
 
-<label>% dùng ban ngày</label>
-<input id="self" value="80">
-
-<label>Pin lưu trữ (kWh)</label>
-<select id="bat">
-<option>10</option>
-<option selected>20</option>
-<option>30</option>
+<label>Khu vực</label>
+<select id="sun" onchange="calc()">
+<option value="4.5">Miền Nam</option>
+<option value="4.0">Miền Trung</option>
+<option value="3.5">Miền Bắc</option>
 </select>
 
-<button onclick="calc()">Tính</button>
-<button onclick="exportPDF()">📄 Xuất PDF PRO</button>
+<div class="res">
+<div class="row"><span>Tiền điện:</span><b id="bill"></b></div>
+<div class="row"><span>Sau khi lắp:</span><b id="after"></b></div>
+<div class="row"><span>Tiết kiệm/tháng:</span><b id="save"></b></div>
+<div class="row"><span>Công suất:</span><b id="kwp"></b></div>
+<div class="row"><span>Đầu tư:</span><b id="cost"></b></div>
+<div class="row"><span>Hoàn vốn:</span><b id="pay"></b></div>
+<div class="row"><span>Lợi nhuận 25 năm:</span><b id="profit"></b></div>
+</div>
+
+<br>
+<div style="text-align:center">
+<img id="qr" width="140">
+</div>
 
 </div>
 
+<a href="tel:0838933638" class="btn call">📞 GỌI</a>
+<a id="zaloLink" target="_blank" class="btn zalo">💬 ZALO</a>
+<button onclick="savePDF()" class="btn pdf">📄 Xuất PDF báo giá</button>
+
 <script>
 
-function vnd(x){
-return Number(x).toLocaleString("vi-VN")+" đ";
-}
-
-let result={};
+function vnd(x){return Math.round(x).toLocaleString("vi-VN")+" đ";}
 
 function calc(){
 
-let kwh=parseFloat(kwh.value);
-let costkwp=parseFloat(costkwp.value);
-let self=parseFloat(self.value)/100;
-let bat=parseFloat(bat.value);
-
-let kwp=kwh/130;
-let solar=kwp*costkwp;
-let battery=bat*7000000;
-
-let total=solar+battery;
+let kwh=parseFloat(kwhInput())||0;
+let self=parseFloat(selfInput())/100;
+let sun=parseFloat(sunInput());
 
 let bill=kwh*2700;
-let saving=bill*self;
 
-let payback=total/(saving*12);
+// công suất chuẩn
+let kwp=kwh/(sun*30);
 
-result={
-kwh,kwp,total,payback,bat
-};
+// chi phí
+let cost=kwp*15000000;
 
-alert("Đã tính xong!");
+// tiết kiệm
+let saveMonth=bill*self;
+let after=bill*(1-self);
+
+// hoàn vốn
+let pay=cost/(saveMonth*12);
+
+// lợi nhuận 25 năm có suy giảm
+let profit=-cost;
+for(let y=1;y<=25;y++){
+let deg=Math.pow(1-0.0055,y);
+profit+=saveMonth*12*deg;
 }
 
-/* ===== PDF PRO ===== */
+// hiển thị
+billEl().innerText=vnd(bill);
+afterEl().innerText=vnd(after);
+saveEl().innerText=vnd(saveMonth);
+kwpEl().innerText=kwp.toFixed(2)+" kWp";
+costEl().innerText=vnd(cost);
+payEl().innerText="🔥 "+pay.toFixed(1)+" năm";
+profitEl().innerText=vnd(profit);
 
-function exportPDF(){
+// QR thông minh
+let text=`Toi muon tu van he ${kwp.toFixed(1)}kWp - dau tu ${Math.round(cost/1e6)}tr`;
+let link="https://zalo.me/0838933638?text="+encodeURIComponent(text);
 
-const { jsPDF } = window.jspdf;
-let doc = new jsPDF();
-
-/* ===== LOGO (ảnh base64 hoặc link) ===== */
-/* anh thay link logo công ty tại đây */
-doc.addImage(
-"https://via.placeholder.com/150x50?text=LOGO",
-"PNG",
-20,10,50,20
-);
-
-/* ===== TIÊU ĐỀ ===== */
-doc.setFontSize(16);
-doc.text("BÁO GIÁ HỆ ĐIỆN MẶT TRỜI", 80, 20);
-
-/* ===== KHÁCH ===== */
-doc.setFontSize(11);
-doc.text("Khách hàng: "+name.value, 20, 40);
-doc.text("Địa chỉ: "+address.value, 20, 48);
-
-/* ===== THÔNG SỐ ===== */
-doc.text("Điện tiêu thụ: "+result.kwh+" kWh", 20, 65);
-doc.text("Công suất: "+result.kwp.toFixed(2)+" kWp", 20, 73);
-doc.text("Tổng đầu tư: "+vnd(result.total), 20, 81);
-doc.text("Hoàn vốn: "+result.payback.toFixed(1)+" năm", 20, 89);
-
-/* ===== BẢNG VẬT TƯ ===== */
-doc.text("BẢNG VẬT TƯ:", 20, 105);
-
-let y=115;
-
-let items=[
-["Tấm pin Mono 550W", Math.round(result.kwp*1000/550)+" tấm"],
-["Inverter Hybrid 15kW","1 bộ"],
-["Pin lưu trữ LiFePO4", result.bat+" kWh"],
-["Cáp DC/AC","1 hệ"],
-["Tủ điện + CB + SPD","1 bộ"],
-["Khung giàn","1 hệ"],
-];
-
-items.forEach(i=>{
-doc.text("- "+i[0]+" : "+i[1], 25, y);
-y+=8;
-});
-
-/* ===== CHỮ KÝ ===== */
-doc.text("Đại diện kỹ thuật", 140, 200);
-
-/* ảnh chữ ký (anh thay link) */
-doc.addImage(
-"https://via.placeholder.com/100x40?text=Sign",
-"PNG",
-135,205,40,15
-);
-
-/* ===== LIÊN HỆ ===== */
-doc.text("Hotline: 0838933638", 20, 250);
-
-/* ===== SAVE ===== */
-doc.save("bao-gia-pro.pdf");
-
+document.getElementById("qr").src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data="+link;
+document.getElementById("zaloLink").href=link;
 }
+
+// helpers
+function kwhInput(){return document.getElementById("kwh").value;}
+function selfInput(){return document.getElementById("self").value;}
+function sunInput(){return document.getElementById("sun").value;}
+
+function billEl(){return document.getElementById("bill");}
+function afterEl(){return document.getElementById("after");}
+function saveEl(){return document.getElementById("save");}
+function kwpEl(){return document.getElementById("kwp");}
+function costEl(){return document.getElementById("cost");}
+function payEl(){return document.getElementById("pay");}
+function profitEl(){return document.getElementById("profit");}
+
+// PDF
+function savePDF(){
+let el=document.getElementById("pdfArea");
+html2pdf().from(el).save("bao-gia-dien-mat-troi.pdf");
+}
+
+window.onload=calc;
 
 </script>
 
